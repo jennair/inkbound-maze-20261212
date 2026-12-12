@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inkbound Maze — chart it, key it, escape it</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">✦</div>
+    <div>
+      <h1>Inkbound Maze</h1>
+      <p>Chart the map in ink. Find 3 brass keys. Escape through the golden gate.</p>
+    </div>
+  </div>
+  <div id="hud" aria-label="Run statistics">
+    <span class="chip">Level <b id="hud-level">1</b></span>
+    <span class="chip">⏱ Time <b id="hud-time">0:00</b></span>
+    <span class="chip">👣 Moves <b id="hud-moves">0</b></span>
+    <span class="chip gold">🗝 Keys <b id="hud-keys">0/3</b></span>
+    <span class="chip">Score <b id="hud-score">0</b></span>
+    <span class="chip">Best <b id="hud-best">0</b></span>
+  </div>
+</header>
+
+<main id="layout">
+  <section id="board-card">
+    <div id="timebar-wrap" aria-hidden="true"><div id="timebar"></div></div>
+    <canvas id="board" width="760" height="760" aria-label="Inkbound Maze board. Use arrow keys, WASD, or click a corridor to walk there."></canvas>
+    <div id="message" role="status">Collect the 3 brass keys, then reach the golden gate.</div>
+    <div id="overlay" hidden>
+      <div id="overlay-card">
+        <h2 id="overlay-title">Inkbound Maze</h2>
+        <p id="overlay-text"></p>
+        <div id="overlay-stats"></div>
+        <button id="overlay-button" type="button">▶ Start charting</button>
+      </div>
+    </div>
+  </section>
+
+  <aside id="side">
+    <section class="panel" id="map-panel">
+      <div class="panel-head"><h2>🗺 Your map fills as you go</h2><b id="map-percent">0%</b></div>
+      <canvas id="minimap" width="300" height="300" aria-label="Explored map"></canvas>
+      <p class="panel-note">Blank parchment is uncharted. Ink is where you have walked.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Objective</h2>
+      <ul id="objective">
+        <li id="obj-keys">☐ Find 3 brass keys <span>(0/3)</span></li>
+        <li id="obj-gate">☐ Unlock the golden gate</li>
+        <li id="obj-escape">☐ Escape before the ink-clock runs out</li>
+      </ul>
+      <div class="legend">
+        <span><i class="dot portal"></i>Portal pair</span>
+        <span><i class="dot chisel"></i>Chisel breaks cracked walls</span>
+        <span><i class="dot wisp"></i>Wisp costs 5 seconds</span>
+        <span><i class="dot dead"></i>Dead end costs 3 seconds</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Tools</h2>
+      <div class="buttons">
+        <button id="btn-hint" type="button">🧭 Hint <small id="hint-count">×3 · −50</small></button>
+        <button id="btn-pause" type="button">⏸ Pause</button>
+        <button id="btn-sound" type="button">🔊 Sound on</button>
+        <button id="btn-restart" type="button">↻ New maze</button>
+      </div>
+      <p class="panel-note">Arrows / WASD to move · click any corridor to walk there · Space breaks a cracked wall with the chisel · P pauses</p>
+    </section>
+  </aside>
+</main>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
