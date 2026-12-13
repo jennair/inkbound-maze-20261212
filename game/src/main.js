@@ -637,7 +637,7 @@ if (shotMode) {
   newLevel(1);
   showOverlay(
     "✦ Inkbound Maze",
-    "Your map starts blank and fills with ink as you walk. Find 3 brass keys, use portals and the chisel to change your route, dodge the wisp — and escape through the golden gate before the ink-clock runs out.",
+    "The maze starts dark: every step you take inks the map in behind you, and it stays lit. Find 3 brass keys, use portals and the chisel to change your route, dodge the wisp — the golden gate glows through the dark, but the ink-clock is running.",
     ["🗝 3 keys", "🌀 Portals", "🔨 Chisel", "👻 Wisp −5s", "✕ Dead end −3s"],
     "▶ Start charting",
     startRun,

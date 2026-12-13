@@ -1,8 +1,9 @@
-// Canvas rendering for the board and the filling map. The board always shows
-// the whole maze so walls and the golden gate read at a glance; the map beside
-// it starts as blank parchment and inks in only where the player has walked.
+// Canvas rendering for the board and the filling map. Fog-of-war: the maze
+// starts dark ink and only the cells the player has charted are lit, so the
+// map visibly fills as the run goes on. The golden gate glows through the
+// fog so the way out stays findable; the side map inks in the same trail.
 
-import { cellXY } from "./maze.js";
+import { cellXY, cellIndex } from "./maze.js";
 
 const INK = "#173f4a";
 const CORAL = "#e4572e";
@@ -15,7 +16,6 @@ export function drawBoard(ctx, state, now) {
   ctx.clearRect(0, 0, size, size);
   drawParchment(ctx, size, cell);
   drawExploredWash(ctx, state, cell);
-  drawHintPath(ctx, state, cell, now);
   drawTrail(ctx, state, cell);
   drawExitGate(ctx, state, cell, now);
   drawPickups(ctx, state, cell, now);
@@ -23,8 +23,96 @@ export function drawBoard(ctx, state, now) {
   drawCrackedWalls(ctx, state, cell);
   drawDeadEndStamps(ctx, state, cell);
   drawWisp(ctx, state, cell, now);
+  drawFogOfWar(ctx, state, cell, now);
+  drawHintPath(ctx, state, cell, now);
   drawParticles(ctx, state);
   drawPlayer(ctx, state, cell, now);
+}
+
+// How far the player's lamp reaches, in cells. Inside this radius the
+// corridors show faintly through the fog, so the next steps can be planned;
+// charted ground stays fully lit for good, and beyond the lamp is dark ink.
+export const LIGHT_RADIUS = 4;
+
+// Unexplored cells are dark ink: at a glance, and shrunk to a thumbnail,
+// the lit trail against the dark is the map filling in. Within the lamp's
+// radius the fog thins instead of covering: a translucent ink wash, deeper
+// toward the rim, lets walls and corridors show dimly as a reference for
+// where to step next without charting them. Cells beside charted ground
+// are a shade lighter, so the fog has an edge the player can feel coming.
+// The gate's gold glow and the player's warm light are drawn over the fog.
+function drawFogOfWar(ctx, state, cell, now) {
+  const { cols, rows } = state.maze;
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const index = cellIndex(state.maze, x, y);
+      if (state.explored.has(index)) continue;
+      const dist = Math.hypot(x - state.drawX, y - state.drawY);
+      if (dist <= LIGHT_RADIUS) {
+        // Faint tier: parchment and walls ghost through, dimmer at the rim.
+        const t = dist / LIGHT_RADIUS;
+        const alpha = 0.42 + t * t * 0.48;
+        ctx.fillStyle = `rgba(16,34,44,${alpha.toFixed(3)})`;
+        ctx.fillRect(x * cell, y * cell, cell + 1, cell + 1);
+        continue;
+      }
+      const nearCharted =
+        (x > 0 && state.explored.has(index - 1)) ||
+        (x < cols - 1 && state.explored.has(index + 1)) ||
+        (y > 0 && state.explored.has(index - cols)) ||
+        (y < rows - 1 && state.explored.has(index + cols));
+      ctx.fillStyle = nearCharted ? "#274b57" : "#10222c";
+      ctx.fillRect(x * cell, y * cell, cell + 1, cell + 1);
+      ctx.fillStyle = "rgba(253,243,218,0.07)";
+      ctx.beginPath();
+      ctx.arc((x + 0.5) * cell, (y + 0.5) * cell, Math.max(1.4, cell * 0.05), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  if (!state.explored.has(state.exit)) drawGateGlowThroughFog(ctx, state, cell, now);
+  const px = (state.drawX + 0.5) * cell;
+  const py = (state.drawY + 0.5) * cell;
+  const light = ctx.createRadialGradient(px, py, cell * 0.2, px, py, cell * LIGHT_RADIUS);
+  light.addColorStop(0, "rgba(255,214,120,0.30)");
+  light.addColorStop(0.65, "rgba(255,214,120,0.14)");
+  light.addColorStop(1, "rgba(255,214,120,0)");
+  ctx.fillStyle = light;
+  ctx.fillRect(px - cell * LIGHT_RADIUS, py - cell * LIGHT_RADIUS, cell * LIGHT_RADIUS * 2, cell * LIGHT_RADIUS * 2);
+}
+
+// The way out is worth finding and stays findable: a pulsing gold glow with
+// the EXIT word shows through the fog until the gate cell itself is charted.
+function drawGateGlowThroughFog(ctx, state, cell, now) {
+  const { x, y } = cellXY(state.maze, state.exit);
+  const cx = (x + 0.5) * cell;
+  const cy = (y + 0.5) * cell;
+  const pulse = 0.5 + 0.5 * Math.sin(now / 320);
+  ctx.save();
+  const glow = ctx.createRadialGradient(cx, cy, cell * 0.1, cx, cy, cell * (1.15 + pulse * 0.25));
+  glow.addColorStop(0, `rgba(247,201,72,${0.75 + pulse * 0.2})`);
+  glow.addColorStop(1, "rgba(247,201,72,0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, cell * (1.15 + pulse * 0.25), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#f7c948";
+  ctx.strokeStyle = "#8a5a00";
+  ctx.lineWidth = Math.max(2, cell * 0.07);
+  const inset = cell * 0.16;
+  ctx.beginPath();
+  ctx.moveTo(x * cell + inset, y * cell + cell - inset);
+  ctx.lineTo(x * cell + inset, y * cell + cell * 0.42);
+  ctx.quadraticCurveTo(cx, y * cell + cell * 0.02, x * cell + cell - inset, y * cell + cell * 0.42);
+  ctx.lineTo(x * cell + cell - inset, y * cell + cell - inset);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.font = `bold ${Math.max(9, cell * 0.26)}px Georgia, serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#5c3d00";
+  ctx.fillText("EXIT", cx, cy + cell * 0.08);
+  ctx.restore();
 }
 
 function drawParchment(ctx, size, cell) {
@@ -44,7 +132,7 @@ function drawParchment(ctx, size, cell) {
 }
 
 function drawExploredWash(ctx, state, cell) {
-  ctx.fillStyle = "rgba(14,149,148,0.16)";
+  ctx.fillStyle = "rgba(14,149,148,0.22)";
   for (const index of state.explored) {
     const { x, y } = cellXY(state.maze, index);
     ctx.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2);
@@ -330,9 +418,10 @@ export function drawMinimap(ctx, state) {
   const size = ctx.canvas.width;
   const cell = size / state.maze.cols;
   ctx.clearRect(0, 0, size, size);
-  ctx.fillStyle = "#f3e3c0";
+  // Same fog as the board: dark until charted, parchment and ink after.
+  ctx.fillStyle = "#10222c";
   ctx.fillRect(0, 0, size, size);
-  ctx.fillStyle = "rgba(23,63,74,0.1)";
+  ctx.fillStyle = "rgba(253,243,218,0.08)";
   for (let x = cell / 2; x < size; x += cell) {
     for (let y = cell / 2; y < size; y += cell) {
       ctx.beginPath();
@@ -340,8 +429,21 @@ export function drawMinimap(ctx, state) {
       ctx.fill();
     }
   }
+  // The lamp's reach shows on the map too: dim cells where the light falls
+  // but the ground is not charted yet, dark ink beyond it.
+  for (let y = 0; y < state.maze.rows; y++) {
+    for (let x = 0; x < state.maze.cols; x++) {
+      const index = cellIndex(state.maze, x, y);
+      if (state.explored.has(index)) continue;
+      if (Math.hypot(x - state.playerX, y - state.playerY) > LIGHT_RADIUS) continue;
+      ctx.fillStyle = "rgba(120,150,158,0.55)";
+      ctx.fillRect(x * cell, y * cell, cell, cell);
+    }
+  }
   for (const index of state.explored) {
     const c = state.maze.cells[index];
+    ctx.fillStyle = "#f3e3c0";
+    ctx.fillRect(c.x * cell, c.y * cell, cell, cell);
     ctx.fillStyle = "rgba(14,149,148,0.4)";
     ctx.fillRect(c.x * cell, c.y * cell, cell, cell);
     ctx.strokeStyle = INK;
