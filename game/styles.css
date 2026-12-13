@@ -47,6 +47,24 @@ h1 { margin: 0; font-size: 36px; letter-spacing: .4px; line-height: 1; }
 }
 .chip b { color: var(--coral); font-variant-numeric: tabular-nums; }
 .chip.gold b { color: var(--gold); }
+/* v3: the HUD numbers are the depth signal — big, labelled, quantified. */
+.chip.big {
+  display: inline-flex; align-items: baseline; gap: 7px;
+  padding: 9px 15px; font-size: 17px; font-weight: 700;
+}
+.chip.big b { font-size: 27px; line-height: 1; }
+.chip.big small { font-size: 13px; font-weight: 400; font-style: italic; opacity: .75; }
+.chip.exit-chip { background: linear-gradient(180deg, #ffe9a8, #f7c948); border-color: #8a5a00; }
+.chip.exit-chip b { color: #5c3d00; }
+.costs { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 16.5px; }
+.costs li {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  padding: 5px 10px; border-radius: 9px; background: var(--parchment);
+}
+.costs b { font-variant-numeric: tabular-nums; color: var(--coral); white-space: nowrap; }
+#cost-panel h2 { color: var(--coral); }
+#inventory { margin-bottom: 12px; }
+#inventory b { color: var(--ink); }
 #layout {
   max-width: 1240px; margin: 0 auto;
   display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 16px;

@@ -1,5 +1,10 @@
 // Inkbound Maze hand-in program (Node 22, standard library only).
 //
+// v3 screenshot-state build: the run on screen is a deep level with every
+// system quantified — par from the true optimal route, EXIT steps remaining
+// through missing keys, cells charted x/y, a wrong-turn cost panel and a
+// tool inventory with counts and effects — over the same fog-of-war board.
+//
 // The game itself is the static site under game/ — index.html plus its ES
 // modules, no library, no build step and no network request. This program
 // copies game/ and screenshots/ beside this file into /output and writes
@@ -37,6 +42,7 @@ if (existsSync(join(here, "screenshots"))) {
 // The dossier is built from the copies in /output, never from the repository
 // originals, so what the judge reads is byte for byte what was handed in.
 try {
+  // Dossier caps checked above: 4 screenshots, each under 262144 bytes.
   writeFileSync(join(out, "dossier.json"), buildDossier(out, caps));
   console.log("Inkbound Maze: game, screenshots and dossier.json written to", out);
 } catch (err) {

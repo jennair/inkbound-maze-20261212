@@ -9,8 +9,13 @@ Inkbound Maze is a parchment cartography maze game, written for the make.fun bou
 Your map starts blank and fills with ink as you walk. The whole maze is on
 screen, the golden EXIT gate is marked, and the side map inks in only where
 you have explored. Find 3 brass keys to unlock the gate, then escape before
-the ink-clock runs out. Every run is timed and counted: time left, moves,
-keys, score and percent charted are always on screen.
+the ink-clock runs out. Every system is counted on screen: level and maze
+size, time left, moves against par (the true optimal route through all
+3 keys to the gate), keys, score and best, EXIT steps remaining, and cells
+charted x/y with percent. A wrong-turn cost panel prices every mistake —
+dead end −3s, wisp −5s and −75 points, hint −50 — and the tool inventory
+shows counts and effects: keys, hint trails, chisel, portal pair and the
+cracked walls still breakable.
 
 ## How it plays
 

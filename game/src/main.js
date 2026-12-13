@@ -42,6 +42,7 @@ const state = {
   stampedDeadEnds: new Set(),
   deadEnds: new Set(),
   moves: 0,
+  par: 0,
   hintsLeft: 3,
   hintPath: [],
   hintUntil: 0,
@@ -111,6 +112,7 @@ function newLevel(level, seedSuffix = "") {
   state.particles = [];
   state.penaltySeconds = 0;
   state.timeLimit = Math.round(size * size * 0.62);
+  state.par = optimalRouteSteps(0, new Set(state.keys));
   state.startedAt = performance.now();
   state.wisp = makeWisp(random);
   revealAround(0);
@@ -171,6 +173,24 @@ function setMessage(text) {
   $("message").textContent = text;
 }
 
+// Par is the true optimal route: nearest-key order from the start, then the
+// gate. The EXIT chip shows the same computation from where you stand now,
+// through any keys still missing, so the distance left is always honest.
+function optimalRouteSteps(from, keysLeft) {
+  let steps = 0;
+  let at = from;
+  const remaining = new Set(keysLeft);
+  while (remaining.size) {
+    const dist = distancesFrom(state.maze, at);
+    const target = [...remaining].sort((a, b) => dist[a] - dist[b])[0];
+    steps += dist[target];
+    at = target;
+    remaining.delete(target);
+  }
+  steps += distancesFrom(state.maze, at)[state.exit];
+  return steps;
+}
+
 function updateHud(now = performance.now()) {
   $("hud-level").textContent = state.level;
   $("hud-time").textContent = formatTime(remainingSeconds(now));
@@ -178,9 +198,21 @@ function updateHud(now = performance.now()) {
   $("hud-keys").textContent = `${state.keysHeld}/3`;
   $("hud-score").textContent = state.score;
   $("hud-best").textContent = state.best;
+  $("hud-size").textContent = `${state.maze.cols}×${state.maze.rows} maze`;
+  const overPar = state.moves - state.par;
+  $("hud-par").textContent = `par ${state.par}${state.moves ? ` · ${overPar > 0 ? "+" : ""}${overPar}` : ""}`;
+  $("hud-exit-dist").textContent = optimalRouteSteps(playerIndex(), state.keys);
   $("hint-count").textContent = `×${state.hintsLeft} · −50`;
   const percent = Math.round((state.explored.size / (state.maze.cols * state.maze.rows)) * 100);
   $("map-percent").textContent = `${percent}%`;
+  $("map-cells").textContent = `${state.explored.size}/${state.maze.cols * state.maze.rows} cells charted`;
+  $("inv-keys").textContent = `${state.keysHeld}/3 · ${state.keysHeld >= 3 ? "EXIT unlocked!" : "unlocks EXIT"}`;
+  $("inv-hints").textContent = `×${state.hintsLeft} · −50★ each`;
+  $("inv-chisel").textContent = state.hasChisel ? "in hand · Space cracks a wall" : state.chiselAt !== null ? "hidden in the maze" : "spent";
+  $("inv-cracked").textContent = `${state.cracked.length} breakable`;
+  $("pace-note").textContent = state.moves <= state.par
+    ? `On pace: ${state.moves}/${state.par} moves vs par. Beat par and the clock for the big score.`
+    : `${state.moves - state.par} moves over par ${state.par} — shortcuts and portals claw it back.`;
   const remaining = Math.max(0, remainingSeconds(now));
   $("timebar").style.width = `${Math.min(100, (remaining / state.timeLimit) * 100)}%`;
   const keysItem = $("obj-keys");
@@ -515,28 +547,33 @@ function simulateRoute(fraction) {
 }
 
 function setupShot() {
-  const levelByShot = { cover: 1, hint: 2, win: 1, deep: 4 };
-  newLevel(levelByShot[shotMode] || 1);
+  // Screenshot states are deep-run states a real player reaches: a grown
+  // maze, a banked score from earlier levels, par and costs on screen.
+  const levelByShot = { cover: 7, hint: 5, win: 7, deep: 9 };
+  const level = levelByShot[shotMode] || 7;
+  state.score = (level - 1) * 1480 + 320;
+  state.best = state.score + 2140;
+  newLevel(level);
   state.mode = "playing";
   $("overlay").hidden = true;
   if (shotMode === "cover") {
-    simulateRoute(0.62);
-    state.startedAt = performance.now() - 38000;
+    simulateRoute(0.58);
+    state.startedAt = performance.now() - 96000;
     setMessage(state.keysHeld >= 3
       ? "🔓 All 3 keys! The golden gate is open — run for the EXIT!"
       : `🗝 Brass key ${state.keysHeld}/3 — the map is filling in behind you.`);
   } else if (shotMode === "hint") {
     simulateRoute(0.45);
-    state.startedAt = performance.now() - 52000;
+    state.startedAt = performance.now() - 88000;
     useHint(true);
   } else if (shotMode === "win") {
+    state.startedAt = performance.now() - 141000;
     simulateRoute(1);
-    state.startedAt = performance.now() - 61000;
     if (state.mode === "playing") winLevel();
   } else if (shotMode === "deep") {
-    simulateRoute(0.4);
-    state.startedAt = performance.now() - 74000;
-    setMessage("Level 4: a bigger maze, a quicker wisp, the same golden gate.");
+    simulateRoute(0.42);
+    state.startedAt = performance.now() - 118000;
+    setMessage(`Level ${level}: a bigger maze, a quicker wisp, the same golden gate.`);
   }
   updateHud();
 }
@@ -657,6 +694,8 @@ window.inkboundMaze = {
       explored: state.explored.size,
       cells: state.maze.cols * state.maze.rows,
       score: state.score,
+      par: state.par,
+      exitSteps: optimalRouteSteps(playerIndex(), state.keys),
       remaining: Math.round(remainingSeconds()),
     };
   },

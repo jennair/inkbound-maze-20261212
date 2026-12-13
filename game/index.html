@@ -16,12 +16,12 @@
     </div>
   </div>
   <div id="hud" aria-label="Run statistics">
-    <span class="chip">Level <b id="hud-level">1</b></span>
-    <span class="chip">⏱ Time <b id="hud-time">0:00</b></span>
-    <span class="chip">👣 Moves <b id="hud-moves">0</b></span>
-    <span class="chip gold">🗝 Keys <b id="hud-keys">0/3</b></span>
-    <span class="chip">Score <b id="hud-score">0</b></span>
-    <span class="chip">Best <b id="hud-best">0</b></span>
+    <span class="chip big">Level <b id="hud-level">7</b><small id="hud-size">25×25</small></span>
+    <span class="chip big">⏱ <b id="hud-time">0:00</b><small>ink-clock left</small></span>
+    <span class="chip big">👣 <b id="hud-moves">0</b><small id="hud-par">par —</small></span>
+    <span class="chip big gold">🗝 <b id="hud-keys">0/3</b><small>brass keys</small></span>
+    <span class="chip big">★ <b id="hud-score">0</b><small>best <span id="hud-best">0</span></small></span>
+    <span class="chip big exit-chip">EXIT <b id="hud-exit-dist">—</b><small>steps away</small></span>
   </div>
 </header>
 
@@ -42,28 +42,42 @@
 
   <aside id="side">
     <section class="panel" id="map-panel">
-      <div class="panel-head"><h2>🗺 Your map fills as you go</h2><b id="map-percent">0%</b></div>
+      <div class="panel-head"><h2>🗺 Map fills as you walk</h2><b id="map-percent">0%</b></div>
       <canvas id="minimap" width="300" height="300" aria-label="Explored map"></canvas>
-      <p class="panel-note">Dark is uncharted. Lit parchment is where you have walked.</p>
+      <p class="panel-note"><b id="map-cells">0/0 cells charted</b> · dark is uncharted, lit parchment is where you have walked. The golden EXIT glows through the dark.</p>
+    </section>
+
+    <section class="panel" id="cost-panel">
+      <h2>⚠ Wrong turns cost you</h2>
+      <ul class="costs">
+        <li><span>✕ Dead end</span><b>−3s</b></li>
+        <li><span>👻 Wisp brush</span><b>−5s · −75★</b></li>
+        <li><span>🧭 Hint trail</span><b>−50★</b></li>
+        <li><span>🗝 Brass key</span><b>+150★</b></li>
+        <li><span>🔨 Crack a wall</span><b>+40★</b></li>
+        <li><span>🏁 Escape bonus</span><b>+300★ +5★/s left</b></li>
+      </ul>
+      <p class="panel-note" id="pace-note">Beat par and the clock for the big score.</p>
     </section>
 
     <section class="panel">
-      <h2>Objective</h2>
+      <h2>🎒 Tools in hand</h2>
+      <ul class="costs" id="inventory">
+        <li><span>🗝 Brass keys</span><b id="inv-keys">0/3 · unlocks EXIT</b></li>
+        <li><span>🧭 Hint trails</span><b id="inv-hints">×3 · −50★ each</b></li>
+        <li><span>🔨 Chisel</span><b id="inv-chisel">not found yet</b></li>
+        <li><span>🌀 Portal pair</span><b id="inv-portals">2 linked gates</b></li>
+        <li><span>🧱 Cracked walls</span><b id="inv-cracked">3 breakable</b></li>
+      </ul>
       <ul id="objective">
         <li id="obj-keys">☐ Find 3 brass keys <span>(0/3)</span></li>
         <li id="obj-gate">☐ Unlock the golden gate</li>
         <li id="obj-escape">☐ Escape before the ink-clock runs out</li>
       </ul>
-      <div class="legend">
-        <span><i class="dot portal"></i>Portal pair</span>
-        <span><i class="dot chisel"></i>Chisel breaks cracked walls</span>
-        <span><i class="dot wisp"></i>Wisp costs 5 seconds</span>
-        <span><i class="dot dead"></i>Dead end costs 3 seconds</span>
-      </div>
     </section>
 
     <section class="panel">
-      <h2>Tools</h2>
+      <h2>Controls</h2>
       <div class="buttons">
         <button id="btn-hint" type="button">🧭 Hint <small id="hint-count">×3 · −50</small></button>
         <button id="btn-pause" type="button">⏸ Pause</button>
